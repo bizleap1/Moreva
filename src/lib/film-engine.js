@@ -15,39 +15,42 @@ export function filmAt(p, marks) {
     return (marks[i] + (marks[i + 1] - marks[i]) * (p - i)) / marks[marks.length - 1];
 }
 
-// Loads the pictures: first a few across the whole film, then the gaps.
-export function loadFilm({ folder, count }, onPicture) {
+// Loads the pictures. The chapter stills come first so the chapter buttons always land on the right
+// scene, then the rest in playing order, because that is the order the film is watched in. Loading
+// a coarse spread first would leave gaps everywhere, and a gap is what makes the scroll jump.
+export function loadFilm({ folder, count }, marks, onPicture, onProgress) {
     const pictures = [];
     const order = [];
     const seen = new Set();
-    for (let step = 16; step >= 1; step /= 2) {
-        for (let i = 0; i < count; i += step) {
-            if (!seen.has(i)) {
-                seen.add(i);
-                order.push(i);
-            }
-        }
-        if (!seen.has(count - 1)) {
-            seen.add(count - 1);
-            order.push(count - 1);
+    for (const i of [...marks, ...Array.from({ length: count }, (_, k) => k)]) {
+        const j = Math.min(count - 1, Math.max(0, i));
+        if (!seen.has(j)) {
+            seen.add(j);
+            order.push(j);
         }
     }
 
     let next = 0;
+    let done = 0;
     let stopped = false;
-    const loadNext = () => {
+    const step = () => {
         if (stopped || next >= order.length) return;
         const i = order[next++];
         const img = new Image();
+        const after = () => {
+            done += 1;
+            if (!stopped) onProgress?.(done / order.length);
+            step();
+        };
         img.onload = () => {
             pictures[i] = img;
             if (!stopped) onPicture(i);
-            loadNext();
+            after();
         };
-        img.onerror = loadNext;
+        img.onerror = after;
         img.src = `/film/${folder}/${String(i + 1).padStart(4, "0")}.webp`;
     };
-    for (let i = 0; i < 8; i++) loadNext();
+    for (let i = 0; i < 12; i++) step();
 
     return {
         stop: () => {

@@ -1,4 +1,4 @@
-import { DM_Sans, Newsreader } from "next/font/google";
+import { DM_Sans, Tinos } from "next/font/google";
 import CartDrawer from "@/components/CartDrawer";
 import CartProvider from "@/components/CartProvider";
 import Footer from "@/components/Footer";
@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import { site } from "@/data/site";
 import "./globals.css";
 
-const heading = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-heading", display: "swap" });
+const heading = Tinos({ subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"], variable: "--font-heading", display: "swap" });
 const body = DM_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-body", display: "swap" });
 
 export const metadata = {

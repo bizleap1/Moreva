@@ -25,7 +25,10 @@ export default function Header() {
       setClear(false);
       return;
     }
-    const check = () => setClear(story.getBoundingClientRect().bottom > 72);
+    // See-through exactly while the film is behind the menu. Nothing else decides it, so the
+    // menu can never turn cream over the hero.
+    const stage = story.querySelector(".stage");
+    const check = () => setClear((stage || story).getBoundingClientRect().bottom > 92);
     check();
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);

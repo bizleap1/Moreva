@@ -5,7 +5,12 @@
   --sun: #e39a2b;
   --cream: #faf7ee;
   --pale: #e6efdc;
-  --line: rgb(18 56 31 / 0.18);
+  --line: rgb(18 56 31 / 0.16);
+  --gutter: 28px;
+  --maxw: 1240px;
+  --sp-section: clamp(76px, 9vw, 132px);
+  --sp-head: clamp(36px, 4.4vw, 60px);
+  --gap: clamp(22px, 2.4vw, 34px);
   --header: 72px;
   --stage: 100vh;
   --stage: 100lvh;
@@ -23,6 +28,12 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header) + 16px);
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 body {
@@ -58,23 +69,24 @@ h1,
 h2 {
   font-family: var(--heading);
   font-weight: 400;
-  letter-spacing: -0.025em;
-  line-height: 1.06;
+  letter-spacing: -0.012em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(2.6rem, 5vw, 4.75rem);
+  font-size: clamp(2.95rem, 5.4vw, 5.2rem);
 }
 
 h2 {
-  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  font-size: clamp(2.15rem, 3.6vw, 3.25rem);
 }
 
 h3 {
-  font-size: 1.125rem;
+  font-size: 1.1rem;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
 }
 
 em {
@@ -97,16 +109,32 @@ button {
 }
 
 .wrap {
-  width: min(1240px, 100% - 48px);
+  width: min(var(--maxw), 100% - var(--gutter) * 2);
   margin-inline: auto;
 }
 
 .section {
-  padding-block: clamp(72px, 10vw, 136px);
+  padding-block: var(--sp-section);
+}
+
+.sec-head {
+  margin-bottom: var(--sp-head);
+}
+
+.sec-head p {
+  margin-top: 16px;
+  max-width: 46ch;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--sp-head) clamp(32px, 5vw, 80px);
+  align-items: start;
 }
 
 .page {
-  padding-block: clamp(56px, 8vw, 112px) clamp(72px, 10vw, 136px);
+  padding-block: clamp(56px, 8vw, 104px) var(--sp-section);
 }
 
 .narrow {
@@ -114,7 +142,7 @@ button {
 }
 
 .lead {
-  margin-top: 18px;
+  margin-top: 16px;
   font-size: clamp(1.1rem, 1.5vw, 1.3rem);
   max-width: 36em;
 }
@@ -218,7 +246,7 @@ button {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: 72px;
-  padding-inline: max(24px, calc((100% - 1240px) / 2));
+  padding-inline: max(var(--gutter), calc((100% - var(--maxw)) / 2));
 }
 
 .header.is-clear {
@@ -233,6 +261,18 @@ button {
 
 .is-clear .logo img {
   filter: brightness(0) invert(1);
+}
+
+/* over the film the menu carries its own shadow, so it stays legible on the pale scenes
+   without a heavy band across the top of the picture */
+.is-clear .nav a,
+.is-clear .cart-button,
+.is-clear .menu-toggle {
+  text-shadow: 0 1px 18px rgb(6 20 10 / 0.95), 0 1px 5px rgb(6 20 10 / 0.75);
+}
+
+.is-clear .logo img {
+  filter: brightness(0) invert(1) drop-shadow(0 1px 10px rgb(6 20 10 / 0.8));
 }
 
 .logo {
@@ -375,8 +415,12 @@ main {
   object-fit: cover;
 }
 
+.stage-scrim {
+  background: linear-gradient(90deg, rgb(8 26 14 / 0.46), rgb(8 26 14 / 0.26) 24%, rgb(8 26 14 / 0.07) 46%, rgb(8 26 14 / 0) 64%);
+}
+
 .stage-shade {
-  background: linear-gradient(90deg, rgb(12 34 18 / 0.88), rgb(12 34 18 / 0.72) 28%, rgb(12 34 18 / 0.28) 56%, rgb(12 34 18 / 0.12));
+  background: linear-gradient(90deg, rgb(12 34 18 / 0.60), rgb(12 34 18 / 0.42) 30%, rgb(12 34 18 / 0.16) 58%, rgb(12 34 18 / 0));
 }
 
 .stage .layer {
@@ -386,23 +430,23 @@ main {
 .stage-top {
   position: absolute;
   inset: 0 0 auto;
-  height: 170px;
-  background: linear-gradient(180deg, rgb(10 34 18 / 0.82), rgb(10 34 18 / 0.66) 34%, rgb(10 34 18 / 0.28) 66%, transparent);
+  height: 160px;
+  background: linear-gradient(180deg, rgb(10 34 18 / 0.58), rgb(10 34 18 / 0.40) 40%, rgb(10 34 18 / 0.14) 72%, transparent);
 }
 
 .stage::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 110px;
-  background: linear-gradient(0deg, rgb(10 34 18 / 0.7), transparent);
+  height: 104px;
+  background: linear-gradient(0deg, rgb(10 34 18 / 0.62), transparent);
 }
 
 .chapters {
   position: absolute;
   z-index: 2;
-  left: max(24px, calc((100% - 1240px) / 2));
-  right: max(24px, calc((100% - 1240px) / 2));
+  left: max(var(--gutter), calc((100% - var(--maxw)) / 2));
+  right: max(var(--gutter), calc((100% - var(--maxw)) / 2));
   bottom: calc(var(--bar-lift) + 6px);
   display: flex;
   justify-content: space-between;
@@ -447,6 +491,7 @@ main {
 .panels {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   margin-top: calc(var(--stage) * -1);
   pointer-events: none;
 }
@@ -454,8 +499,8 @@ main {
 .panel {
   display: flex;
   align-items: center;
-  height: calc(var(--stage) * 1.6);
-  padding-inline: max(24px, calc((100% - 1240px) / 2));
+  height: var(--stage);
+  padding-inline: max(var(--gutter), calc((100% - var(--maxw)) / 2));
 }
 
 .panel a,
@@ -464,16 +509,19 @@ main {
 }
 
 .panel-text {
+  position: relative;
   max-width: 480px;
+  transform: translateY(var(--par, 0px));
+  will-change: transform, opacity;
 }
 
 .panel-text h1 {
-  font-size: clamp(3rem, min(6vw, 11.5vh), 6rem);
-  line-height: 1;
+  font-size: clamp(2.7rem, min(5.2vw, 10vh), 5rem);
+  line-height: 1.04;
 }
 
 .panel-text h2 {
-  font-size: clamp(2.4rem, min(4.4vw, 9vh), 4.25rem);
+  font-size: clamp(2.1rem, min(3.9vw, 8vh), 3.6rem);
 }
 
 .panel-text p {
@@ -487,8 +535,6 @@ main {
 }
 
 .panel-hero {
-  height: var(--stage);
-  margin-bottom: calc(var(--stage) * 0.5);
   padding-top: var(--header);
 }
 
@@ -519,9 +565,7 @@ main {
 }
 
 .panel-end {
-  height: var(--stage);
   padding-top: var(--header);
-  margin-top: calc(var(--stage) * 0.5);
 }
 
 .still {
@@ -530,30 +574,37 @@ main {
 
 /* Homepage sections */
 .facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px 32px;
-  padding-block: 30px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  padding: 0;
   border-bottom: 1px solid var(--line);
   list-style: none;
+}
+
+.facts li {
+  padding: 26px 24px 26px 0;
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+  font-size: 15px;
   font-weight: 500;
+  line-height: 1.4;
+}
+
+.facts li:first-child {
+  border-left: 0;
+  padding-left: 0;
 }
 
 .cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 48px 28px;
-  margin-top: 44px;
+  gap: 44px var(--gap);
 }
 
 .sub-heading {
-  margin-top: 88px;
-  font: 400 clamp(1.5rem, 2.4vw, 2rem)/1.2 var(--heading);
-}
-
-.sub-heading+.cards {
-  margin-top: 28px;
+  margin: clamp(56px, 6vw, 88px) 0 28px;
+  font: 400 clamp(1.45rem, 2.1vw, 1.9rem)/1.2 var(--heading);
 }
 
 .card {
@@ -563,7 +614,7 @@ main {
 
 .card-tile {
   display: block;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--pale);
   overflow: hidden;
 }
@@ -621,150 +672,161 @@ main {
   text-decoration: none;
 }
 
+.card-body>p {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 32ch;
+}
+
 .card-size {
-  margin-bottom: 6px;
   color: var(--leaf-dark);
   font-weight: 500;
+  font-size: 15px;
+}
+
+.card h3 {
+  margin-bottom: 2px;
 }
 
 .card-buy {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 18px;
+  gap: 16px;
+  margin-top: 22px;
 }
 
 .card-buy strong {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+
+.two h3 {
+  font: 400 clamp(1.45rem, 2.1vw, 1.9rem)/1.2 var(--heading);
+}
+
+.two p {
+  margin: 12px 0 16px;
+  max-width: 42ch;
 }
 
 .place {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 28px;
-}
-
-.place h2 {
-  grid-column: 1 / -1;
-  margin-bottom: 12px;
-}
-
-.place img {
-  width: 100%;
-  height: clamp(260px, 36vw, 500px);
-  object-fit: cover;
-  border-radius: 16px;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
 }
 
 .place figure {
   margin: 0;
 }
 
+.place img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
 .place figcaption {
-  margin-top: 12px;
-}
-
-.compare {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr 1fr;
-  gap: 32px 56px;
-}
-
-.compare h3 {
-  font: 400 1.65rem/1.2 var(--heading);
-}
-
-.compare p {
-  margin: 14px 0 10px;
+  margin-top: 14px;
+  font-size: 15px;
 }
 
 .founders {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  background: var(--cream);
+  background: var(--pale);
 }
 
 .founders img {
   width: 100%;
   height: 100%;
-  max-height: 86vh;
+  max-height: 82vh;
   object-fit: cover;
   object-position: 50% 22%;
 }
 
 .founders>div {
-  padding: 56px clamp(24px, 6vw, 110px);
+  padding: clamp(48px, 6vw, 96px) clamp(28px, 5vw, 88px);
 }
 
 .founders p {
-  margin: 22px 0 12px;
-  max-width: 30em;
+  margin: 20px 0 14px;
+  max-width: 34ch;
 }
 
 .recipe {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: clamp(32px, 6vw, 96px);
+  gap: clamp(32px, 5vw, 80px);
   align-items: center;
 }
 
 .recipe img {
-  border-radius: 16px;
+  border-radius: 14px;
   width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
 }
 
 .recipe p {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .recipe ol {
   margin-top: 22px;
-  padding-left: 1.3em;
+  padding-left: 1.2em;
 }
 
 .recipe li {
-  padding: 6px 0 6px 6px;
+  padding: 5px 0 5px 6px;
 }
 
 .recipe-list {
   padding-block: 16px;
   border-block: 1px solid var(--line);
-}
-
-.reviews {
-  display: grid;
-  grid-template-columns: 0.8fr 1.2fr 1fr;
-  gap: 40px 64px;
-  align-items: start;
+  font-size: 15px;
 }
 
 .score strong {
   display: block;
-  font: 400 clamp(4.5rem, 9vw, 8rem)/0.85 var(--heading);
-  letter-spacing: -0.04em;
+  font: 400 clamp(3.6rem, 7vw, 6rem)/0.92 var(--heading);
+  letter-spacing: -0.02em;
 }
 
 .score p {
-  margin-top: 20px;
-}
-
-.reviews blockquote p {
-  font: 400 clamp(1.35rem, 2vw, 1.75rem)/1.35 var(--heading);
-}
-
-.reviews cite {
-  display: block;
   margin-top: 18px;
-  font-style: normal;
-  opacity: 0.85;
+  max-width: 18ch;
 }
 
-.questions {
+.quotes {
   display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
-  gap: 32px 64px;
-  align-items: start;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-head) clamp(32px, 4vw, 64px);
+}
+
+.quotes blockquote {
+  margin: 0;
+}
+
+.quotes blockquote p {
+  font: 400 clamp(1.3rem, 1.9vw, 1.65rem)/1.3 var(--heading);
+}
+
+.quotes cite {
+  display: block;
+  margin-top: 16px;
+  font-size: 15px;
+  font-style: normal;
+  opacity: 0.8;
 }
 
 .faqs details {
@@ -778,9 +840,9 @@ main {
 .faqs summary {
   display: flex;
   justify-content: space-between;
-  gap: 20px;
-  padding: 18px 0;
-  font-weight: 600;
+  gap: 24px;
+  padding: 20px 0;
+  font-weight: 500;
   list-style: none;
   cursor: pointer;
 }
@@ -791,8 +853,8 @@ main {
 
 .faqs summary::after {
   content: "+";
-  font-size: 1.4rem;
-  font-weight: 400;
+  font-size: 1.35rem;
+  font-weight: 300;
   line-height: 1.1;
 }
 
@@ -802,7 +864,7 @@ main {
 
 .faqs details p {
   padding: 0 40px 22px 0;
-  max-width: 40em;
+  max-width: 56ch;
 }
 
 /* Other pages */
@@ -1100,17 +1162,16 @@ main {
 
   .cards {
     grid-template-columns: 1fr 1fr;
-    gap: 40px 18px;
+    gap: 40px var(--gap);
   }
 
-  .compare,
-  .reviews {
-    grid-template-columns: 1fr 1fr;
+  .split {
+    grid-template-columns: 1fr;
+    gap: 28px;
   }
 
-  .compare h2,
-  .score {
-    grid-column: 1 / -1;
+  .quotes {
+    gap: 28px var(--gap);
   }
 
   .footer-grid {
@@ -1121,10 +1182,9 @@ main {
 @media (max-width: 799px) {
   :root {
     --header: 64px;
-  }
-
-  .wrap {
-    width: calc(100% - 40px);
+    --gutter: 20px;
+    --sp-section: 68px;
+    --sp-head: 28px;
   }
 
   .header-bar {
@@ -1153,6 +1213,10 @@ main {
     height: 130px;
   }
 
+  .stage-scrim {
+    background: linear-gradient(0deg, rgb(8 26 14 / 0.55), rgb(8 26 14 / 0.12) 36%, transparent 58%);
+  }
+
   .stage::after {
     height: calc(var(--bar-lift) + 130px);
     background: linear-gradient(0deg, rgb(10 34 18 / 0.97) 45%, transparent);
@@ -1160,7 +1224,6 @@ main {
 
   .panel {
     align-items: flex-end;
-    height: calc(var(--stage) * 1.25);
     padding-inline: 20px;
   }
 
@@ -1175,7 +1238,6 @@ main {
 
   .panel:not(.panel-hero, .panel-end) {
     align-items: center;
-    height: calc(var(--stage) * 1.35);
   }
 
   .panel:not(.panel-hero, .panel-end) .panel-text {
@@ -1184,12 +1246,21 @@ main {
     background: var(--cream);
     color: var(--forest);
     border-radius: 18px;
-    transform: translateY(25vh);
+    transform: translateY(calc(10vh + var(--par, 0px)));
   }
 
   .panel.panel-right .panel-card {
     padding: 20px 22px 10px;
-    transform: translateY(19vh);
+  }
+
+  /* the first and last screens sit against an edge, so they do not drift */
+  .panel-hero .panel-text {
+    transform: none;
+  }
+
+  /* the closing card is pulled up as it arrives, so the button is never half off the screen */
+  .panel-end .panel-text {
+    transform: translateY(min(0px, calc(var(--par, 0px) * 1.7)));
   }
 
   .panel.panel-right .panel-card h2 {
@@ -1205,15 +1276,29 @@ main {
     font-size: 15px;
   }
 
-  .panel-hero {
-    height: var(--stage);
-    margin-bottom: calc(var(--stage) * 0.3);
+  .panel-end {
+    padding-top: var(--header);
   }
 
-  .panel-end {
-    height: var(--stage);
-    padding-top: var(--header);
-    margin-top: calc(var(--stage) * 0.3);
+  .panel-end .panel-text {
+    width: 100%;
+    padding: 24px 22px 26px;
+    background: var(--cream);
+    color: var(--forest);
+    border-radius: 18px;
+  }
+
+  .panel-end .panel-text p {
+    margin-top: 10px;
+  }
+
+  .panel-end .actions {
+    margin-top: 18px;
+  }
+
+  .panel-end .panel-text .button {
+    background: var(--forest);
+    color: var(--cream);
   }
 
   .panel-hero {
@@ -1267,18 +1352,54 @@ main {
   }
 
   .facts {
-    display: grid;
     grid-template-columns: 1fr 1fr;
-    font-size: 15px;
-    line-height: 1.4;
+  }
+
+  .facts li {
+    padding: 16px 16px 16px 0;
+    font-size: 14px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .facts li:nth-child(even) {
+    padding-left: 16px;
+    border-left: 1px solid var(--line);
+  }
+
+  .facts li:first-child {
+    padding-left: 0;
+  }
+
+  .two,
+  .quotes {
+    grid-template-columns: 1fr;
+    gap: 26px;
   }
 
   .place,
   .founders,
   .recipe,
-  .questions,
   .product {
     grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .founders>div {
+    padding: 32px 20px 40px;
+  }
+
+  .recipe img,
+  .place img {
+    aspect-ratio: 16 / 11;
+  }
+
+  .score strong {
+    font-size: 3.6rem;
+  }
+
+  .score p {
+    margin-top: 8px;
   }
 
   .product-tile {
@@ -1321,10 +1442,7 @@ main {
 }
 
 @media (max-width: 559px) {
-
-  .cards,
-  .compare,
-  .reviews {
+  .cards {
     grid-template-columns: 1fr;
   }
 
@@ -1376,7 +1494,7 @@ main {
   }
 
   .sub-heading {
-    margin-top: 48px;
+    margin: 44px 0 4px;
   }
 
   .recipe .recipe-list {
@@ -1397,7 +1515,7 @@ main {
 
   .panel:not(.panel-hero, .panel-end) .panel-text {
     padding: 18px 20px;
-    transform: translateY(21vh);
+    transform: translateY(calc(8vh + var(--par, 0px)));
   }
 
   .panel:not(.panel-hero, .panel-end) .panel-text h2,
@@ -1473,5 +1591,156 @@ main {
 
   .panel-end {
     background: var(--forest);
+  }
+}
+
+/* ---- the opening ---------------------------------------------------------
+   Holds the page still until enough of the film is in hand, then dissolves. */
+html.is-intro,
+html.is-intro body {
+  overflow: hidden;
+}
+
+/* locks from the server-rendered markup, before any script has run */
+body:has(.intro:not(.is-out)) {
+  overflow: hidden;
+}
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--forest);
+  /* the stylesheet clears the opening on its own. If scripting is slow or broken it still goes,
+     because an opening that will not leave is worse than no opening at all. */
+  animation: intro-leave .7s ease 2.6s both;
+}
+
+@keyframes intro-leave {
+  from {
+    opacity: 1
+  }
+
+  to {
+    opacity: 0;
+    visibility: hidden
+  }
+}
+
+.intro.is-out {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .7s ease, visibility .7s;
+}
+
+.intro-mark {
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+}
+
+.intro-mark img {
+  width: 164px;
+  height: auto;
+  opacity: 0;
+  /* the same white treatment the header uses over the film */
+  filter: brightness(0) invert(1);
+  animation: intro-rise 1s cubic-bezier(.2, .7, .2, 1) .12s forwards;
+}
+
+.intro-line {
+  display: block;
+  width: 148px;
+  height: 1px;
+  overflow: hidden;
+  background: rgb(250 247 238 / .22);
+  opacity: 0;
+  animation: intro-fade .7s ease .5s forwards;
+}
+
+.intro-line span {
+  display: block;
+  height: 100%;
+  background: var(--cream);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .45s ease;
+}
+
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px)
+  }
+
+  to {
+    opacity: 1;
+    transform: none
+  }
+}
+
+@keyframes intro-fade {
+  to {
+    opacity: 1
+  }
+}
+
+/* the hero settles in behind the opening as it leaves */
+html.is-ready .panel-hero .panel-text>* {
+  /* waits for the opening to clear, so the two never sit on top of each other */
+  animation: hero-rise .95s cubic-bezier(.2, .7, .2, 1) .34s both;
+}
+
+html.is-ready .panel-hero .panel-text> :nth-child(2) {
+  animation-delay: .44s
+}
+
+html.is-ready .panel-hero .panel-text> :nth-child(3) {
+  animation-delay: .54s
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px)
+  }
+
+  to {
+    opacity: 1;
+    transform: none
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none
+  }
+
+  html.is-ready .panel-hero .panel-text>* {
+    animation: none
+  }
+}
+
+/* ---- finger-sized targets on touch screens -------------------------------
+   The hit area grows; nothing moves, because the padding is cancelled by an
+   equal negative margin. */
+@media (hover: none) {
+
+  .cards h3 a,
+  .logo,
+  .footer nav a,
+  .footer-contact a {
+    padding-block: 11px;
+    margin-block: -11px;
+  }
+
+  .footer nav a,
+  .footer-contact a {
+    padding-block: 13px;
+    margin-block: -7px;
   }
 }

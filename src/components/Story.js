@@ -51,16 +51,30 @@ export default function Story() {
       shownFit = frame;
     };
 
-    // Text fades out before it reaches the menu or the chapter labels.
-    const fadeTexts = () => {
-      texts.forEach((text, i) => {
-        const { top, bottom } = text.getBoundingClientRect();
-        const limit = i === texts.length - 1 ? h + 20 : h - 16;
-        const fadeIn = i === 0 ? 1 : (limit - bottom) / (h * 0.08);
-        const fadeOut = i === texts.length - 1 ? 1 : (top - 48) / (h * 0.08);
-        const opacity = Math.max(0, Math.min(1, fadeIn, fadeOut));
-        text.style.opacity = opacity;
-        text.style.visibility = opacity === 0 ? "hidden" : "visible";
+    // Each chapter owns one screen of scroll. A line is solid while its own screen is centred and
+    // dissolves into the next one at the hand-over, so the story never goes blank.
+    const fadeTexts = (goal) => {
+      const drift = 0.5;
+      const leaving = box.getBoundingClientRect().bottom;
+      // "goal" is where the page is, "current" is where the film has eased to. Shifting the words
+      // by the difference keeps a line and its scene together even on a hard fling.
+      const lag = goal - current;
+      panels.forEach((panel, i) => {
+        const r = panel.getBoundingClientRect();
+        const rel = (r.top + r.height / 2 - h / 2) / r.height + lag;
+        let o = clamp((0.5 - Math.abs(rel)) / 0.17);
+        if (i === 0 && r.top >= -1) o = 1;
+        if (i === panels.length - 1) {
+          // solid while the film is pinned, then gone before the film slides off, so the words
+          // never end up sitting on the cream section below
+          o = Math.min(r.bottom <= h + 1 ? 1 : o, clamp((leaving - h * 0.45) / (h * 0.55)));
+        }
+        const text = texts[i];
+        // the words drift at half the scroll speed, so they stay on screen while they are readable
+        const par = -rel * r.height * drift - lag * r.height;
+        text.style.setProperty("--par", `${par.toFixed(1)}px`);
+        text.style.opacity = o.toFixed(3);
+        text.style.visibility = o === 0 ? "hidden" : "visible";
       });
     };
 
@@ -69,14 +83,15 @@ export default function Story() {
       const goal = progressAt(window.scrollY - offset, stops);
       const dt = Math.min(400, now - last);
       last = now;
-      current = current < 0 ? goal : current + (goal - current) * (1 - Math.exp(-dt / 110));
+      current = current < 0 ? goal : current + (goal - current) * (1 - Math.exp(-dt / 125));
       if (Math.abs(goal - current) < 0.0004) current = goal;
       draw();
       // Dark on the left for the first scene, and again while text sits on the bright steel tray.
       const tray = Math.min(clamp((current - 1.5) / 0.25), clamp((2.5 - current) / 0.25));
-      shade.style.opacity = Math.max(0, 1 - current * 1.6, tray);
+      const bright = clamp((current - 2.35) / 0.4);
+      shade.style.opacity = Math.max(0, 1 - current * 1.6, tray, bright);
       bar.classList.toggle("is-on", current > 0.3);
-      fadeTexts();
+      fadeTexts(goal);
       const active = Math.round(current);
       if (active !== chapter) {
         chapter = active;
@@ -93,9 +108,14 @@ export default function Story() {
       if (set !== wantedSet) {
         reel?.stop();
         set = wantedSet;
-        reel = loadFilm(set, (i) => {
-          if (Math.abs(i - wanted) < Math.abs(shown - wanted) || shown < 0) wake();
-        });
+        reel = loadFilm(
+          set,
+          film.stops,
+          (i) => {
+            if (Math.abs(i - wanted) < Math.abs(shown - wanted) || shown < 0) wake();
+          },
+          (p) => window.dispatchEvent(new CustomEvent("film-progress", { detail: p })),
+        );
       }
       const dpr = Math.min(window.devicePixelRatio || 1, w < 800 ? 2 : 1.5);
       canvas.width = Math.round(w * dpr);
@@ -148,6 +168,7 @@ export default function Story() {
             <img className="layer" src="/images/harvest.webp" alt="" fetchPriority="high" />
           </picture>
           <canvas className="layer" />
+          <div className="layer stage-scrim" />
           <div className="layer stage-shade" />
           <div className="stage-top" />
         </div>
@@ -197,6 +218,7 @@ export default function Story() {
         </div>
 
         <div className="panel panel-end" data-panel>
+          <img className="still" src="/images/film-pack.webp" alt="" loading="lazy" />
           <div className="panel-text">
             <h2>And now, <em>it&rsquo;s yours.</em></h2>
             <p>{powder.name}, {powder.size}. {rupees(powder.price)}</p>

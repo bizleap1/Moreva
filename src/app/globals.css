@@ -406,6 +406,14 @@ main {
   overflow: hidden;
 }
 
+/* holds the film layers. It must fill the stage itself, because its zoom-in on arrival makes it
+   the box the layers are measured against */
+.stage-media {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 40%;
+}
+
 .layer {
   position: absolute;
   inset: 0;
@@ -425,6 +433,14 @@ main {
 
 .stage .layer {
   object-position: 50% 0;
+}
+
+/* the poster still is trimmed the same way the film pictures are (see data/film.js) */
+.stage img.layer {
+  inset: 0 auto auto 0;
+  width: 104.7%;
+  height: 104.7%;
+  object-position: 0 0;
 }
 
 .stage-top {
@@ -1213,6 +1229,15 @@ main {
     height: 130px;
   }
 
+  /* phone frames carry padded bands: 11% at the top, 10% at the bottom */
+  .stage img.layer {
+    top: -13.9%;
+    width: 100%;
+    height: 126.6%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
   .stage-scrim {
     background: linear-gradient(0deg, rgb(8 26 14 / 0.55), rgb(8 26 14 / 0.12) 36%, transparent 58%);
   }
@@ -1595,7 +1620,7 @@ main {
 }
 
 /* ---- the opening ---------------------------------------------------------
-   Holds the page still until enough of the film is in hand, then dissolves. */
+   Holds the page still until enough of the film is in hand, then lifts away like a curtain. */
 html.is-intro,
 html.is-intro body {
   overflow: hidden;
@@ -1612,63 +1637,89 @@ body:has(.intro:not(.is-out)) {
   z-index: 100;
   display: grid;
   place-items: center;
-  background: var(--forest);
-  /* the stylesheet clears the opening on its own. If scripting is slow or broken it still goes,
-     because an opening that will not leave is worse than no opening at all. */
-  animation: intro-leave .7s ease 2.6s both;
+  background: radial-gradient(120% 90% at 50% 40%, #1a4a2a 0%, var(--forest) 55%, #0b2414 100%);
+  color: var(--cream);
+  clip-path: inset(0 0 0 0);
+  /* safety net: if scripting is slow or broken the opening still goes on its own */
+  animation: intro-leave .8s cubic-bezier(.7, 0, .2, 1) 5s both;
 }
 
 @keyframes intro-leave {
-  from {
-    opacity: 1
-  }
-
   to {
-    opacity: 0;
+    clip-path: inset(0 0 100% 0);
     visibility: hidden
   }
 }
 
 .intro.is-out {
   animation: none;
-  opacity: 0;
-  visibility: hidden;
+  clip-path: inset(0 0 100% 0);
   pointer-events: none;
-  transition: opacity .7s ease, visibility .7s;
+  transition: clip-path .8s cubic-bezier(.7, 0, .2, 1);
+}
+
+.intro.is-out .intro-mark {
+  opacity: 0;
+  transform: translateY(-24px);
+  transition: opacity .4s ease, transform .6s ease;
 }
 
 .intro-mark {
   display: grid;
   justify-items: center;
-  gap: 26px;
+  gap: 22px;
 }
 
-.intro-mark img {
-  width: 164px;
+.intro-logo {
+  position: relative;
+}
+
+.intro-logo img {
+  width: clamp(150px, 22vw, 200px);
   height: auto;
-  opacity: 0;
-  /* the same white treatment the header uses over the film */
   filter: brightness(0) invert(1);
-  animation: intro-rise 1s cubic-bezier(.2, .7, .2, 1) .12s forwards;
+  opacity: 0;
+  animation: intro-rise .9s cubic-bezier(.2, .7, .2, 1) .05s forwards;
+}
+
+.intro-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  animation: intro-fade .6s ease .35s forwards;
 }
 
 .intro-line {
   display: block;
-  width: 148px;
-  height: 1px;
+  width: clamp(140px, 20vw, 180px);
+  height: 2px;
+  border-radius: 2px;
   overflow: hidden;
-  background: rgb(250 247 238 / .22);
-  opacity: 0;
-  animation: intro-fade .7s ease .5s forwards;
+  background: rgb(250 247 238 / .2);
 }
 
 .intro-line span {
   display: block;
   height: 100%;
-  background: var(--cream);
+  background: var(--leaf);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform .45s ease;
+}
+
+.intro-count {
+  min-width: 3.2ch;
+  font: 500 12px/1 var(--body);
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+  color: rgb(250 247 238 / .75);
+}
+
+.intro-note {
+  font: italic 400 15px/1.2 var(--heading);
+  color: rgb(250 247 238 / .6);
+  opacity: 0;
+  animation: intro-fade .6s ease .55s forwards;
 }
 
 @keyframes intro-rise {
@@ -1703,6 +1754,21 @@ html.is-ready .panel-hero .panel-text> :nth-child(3) {
   animation-delay: .54s
 }
 
+/* the film eases back into place as the curtain lifts */
+html.is-ready .stage-media {
+  animation: hero-settle 1.6s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@keyframes hero-settle {
+  from {
+    transform: scale(1.08)
+  }
+
+  to {
+    transform: none
+  }
+}
+
 @keyframes hero-rise {
   from {
     opacity: 0;
@@ -1720,7 +1786,14 @@ html.is-ready .panel-hero .panel-text> :nth-child(3) {
     display: none
   }
 
-  html.is-ready .panel-hero .panel-text>* {
+  html.is-intro,
+  html.is-intro body,
+  body:has(.intro:not(.is-out)) {
+    overflow: auto
+  }
+
+  html.is-ready .panel-hero .panel-text>*,
+  html.is-ready .stage-media {
     animation: none
   }
 }

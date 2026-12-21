@@ -18,7 +18,7 @@ export default function Story() {
     const box = stage.current;
     const canvas = box.querySelector("canvas");
     const shade = box.querySelector(".stage-shade");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     const panels = [...section.querySelectorAll("[data-panel]")];
     const texts = panels.map((panel) => panel.querySelector(".panel-text"));
     const bar = box.querySelector(".chapters");
@@ -26,6 +26,7 @@ export default function Story() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let w = 0, h = 0, offset = 0, stops = [0, 1, 2, 3, 4];
+    let menuH = 72, textTops = panels.map(() => 0);
     let set = null, reel = null, current = -1, raf = 0, last = 0;
     let visible = true, wanted = -1, shown = -1, shownFit = -1, chapter = -1;
 
@@ -46,35 +47,43 @@ export default function Story() {
       const top = w < 800 ? 1 : start * start * (3 - 2 * start);
       const frame = fit - top;
       if (!found || (found.index === shown && frame === shownFit)) return;
-      drawPicture(ctx, found.img, canvas.width, canvas.height, fit, w < 800 ? 0 : (84 / h) * canvas.height, top);
+      drawPicture(ctx, found.img, canvas.width, canvas.height, fit, w < 800 ? 0 : (84 / h) * canvas.height, top, set.crop);
       shown = found.index;
       shownFit = frame;
     };
 
     // Each chapter owns one screen of scroll. A line is solid while its own screen is centred and
     // dissolves into the next one at the hand-over, so the story never goes blank.
-    const fadeTexts = (goal) => {
-      const drift = 0.5;
+    const fadeTexts = () => {
+      // the words drift a little slower than the page, so they stay readable for longer. They follow
+      // the scroll directly (not the eased film), so they never jump or snap on a fast flick.
+      // All positions are read first and all styles written after, so the browser lays the page out
+      // once per frame instead of once per panel (that back-and-forth is what made the scroll stutter).
+      const drift = w < 800 ? 0.15 : 0.3;
       const leaving = box.getBoundingClientRect().bottom;
-      // "goal" is where the page is, "current" is where the film has eased to. Shifting the words
-      // by the difference keeps a line and its scene together even on a hard fling.
-      const lag = goal - current;
-      panels.forEach((panel, i) => {
-        const r = panel.getBoundingClientRect();
-        const rel = (r.top + r.height / 2 - h / 2) / r.height + lag;
-        let o = clamp((0.5 - Math.abs(rel)) / 0.17);
+      const rects = panels.map((panel) => panel.getBoundingClientRect());
+      const out = rects.map((r, i) => {
+        const rel = (r.top + r.height / 2 - h / 2) / r.height;
+        let o = clamp((0.5 - Math.abs(rel)) / 0.2);
         if (i === 0 && r.top >= -1) o = 1;
         if (i === panels.length - 1) {
-          // solid while the film is pinned, then gone before the film slides off, so the words
-          // never end up sitting on the cream section below
+          // solid while the film is pinned, then gone before the film slides off
           o = Math.min(r.bottom <= h + 1 ? 1 : o, clamp((leaving - h * 0.45) / (h * 0.55)));
         }
+        const par = i === 0 ? 0 : -rel * r.height * drift;
+        // never let a line slide up under the menu, where it reads as a ghost behind the links
+        o = Math.min(o, clamp((r.top + textTops[i] + par - menuH - 8) / 80));
+        return [Math.round(par), o];
+      });
+      out.forEach(([par, o], i) => {
         const text = texts[i];
-        // the words drift at half the scroll speed, so they stay on screen while they are readable
-        const par = -rel * r.height * drift - lag * r.height;
-        text.style.setProperty("--par", `${par.toFixed(1)}px`);
-        text.style.opacity = o.toFixed(3);
-        text.style.visibility = o === 0 ? "hidden" : "visible";
+        const op = o.toFixed(2);
+        if (text._par !== par) { text.style.setProperty("--par", `${par}px`); text._par = par; }
+        if (text._op !== op) {
+          text.style.opacity = op;
+          text.style.visibility = o === 0 ? "hidden" : "visible";
+          text._op = op;
+        }
       });
     };
 
@@ -89,9 +98,11 @@ export default function Story() {
       // Dark on the left for the first scene, and again while text sits on the bright steel tray.
       const tray = Math.min(clamp((current - 1.5) / 0.25), clamp((2.5 - current) / 0.25));
       const bright = clamp((current - 2.35) / 0.4);
-      shade.style.opacity = Math.max(0, 1 - current * 1.6, tray, bright);
-      bar.classList.toggle("is-on", current > 0.3);
-      fadeTexts(goal);
+      const sh = Math.max(0, 1 - current * 1.6, tray, bright).toFixed(2);
+      if (shade._o !== sh) { shade.style.opacity = sh; shade._o = sh; }
+      const on = current > 0.3;
+      if (bar._on !== on) { bar.classList.toggle("is-on", on); bar._on = on; }
+      fadeTexts();
       const active = Math.round(current);
       if (active !== chapter) {
         chapter = active;
@@ -117,7 +128,10 @@ export default function Story() {
           (p) => window.dispatchEvent(new CustomEvent("film-progress", { detail: p })),
         );
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, w < 800 ? 2 : 1.5);
+      menuH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header")) || 72;
+      textTops = panels.map((panel, i) => texts[i].offsetTop - panel.offsetTop);
+      // fewer pixels to paint per frame keeps the scroll smooth; the film is soft footage anyway
+      const dpr = Math.min(window.devicePixelRatio || 1, w < 800 ? 1.5 : 1.25);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       shown = -1;
@@ -162,7 +176,7 @@ export default function Story() {
   return (
     <section className="story" ref={root} aria-label="From our farm to your day">
       <div className="stage" ref={stage}>
-        <div aria-hidden="true">
+        <div className="stage-media" aria-hidden="true">
           <picture>
             <source media="(max-width: 799px)" srcSet="/images/harvest-mobile.webp" />
             <img className="layer" src="/images/harvest.webp" alt="" fetchPriority="high" />

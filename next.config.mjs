@@ -2,6 +2,8 @@ const shop = process.env.NEXT_PUBLIC_SHOPIFY_URL || "https://80jphw-x0.myshopify
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // hides the round "N" Next.js badge that only shows while running "npm run dev"
+  devIndicators: false,
   async redirects() {
     return [
       // Old addresses that Google and customers already know.

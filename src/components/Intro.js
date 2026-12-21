@@ -1,52 +1,72 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// The opening. It holds the page still until enough of the film has arrived, so the first scroll
-// plays as a film instead of jumping from scene to scene, then dissolves into the hero.
-// Every wait is measured from when the page started loading, not from when React woke up, because
-// in development React can take several seconds to hydrate and the opening must not wait for it.
-const ENOUGH = 0.42;   // share of the film that must be in hand
-const AT_MOST = 2600;  // never hold longer than this, however slow the network
-const AT_LEAST = 1100; // never flash past, however fast it is
+// The opening. A counter runs from 0 to 100 at a calm, steady pace while the film loads behind it.
+// It never runs ahead of the real loading, and it never finishes faster than MIN_TIME, so it always
+// reads as a deliberate opening rather than a flash. Then it lifts away like a curtain.
+const ENOUGH = 0.42;    // share of the film that must be in hand before it may finish
+const MIN_TIME = 1800;  // the counter takes at least this long to reach 100
+const AT_MOST = 4000;   // never hold longer than this, however slow the network
 
 export default function Intro() {
     const [state, setState] = useState("in");
-    const [loaded, setLoaded] = useState(0);
+    const [count, setCount] = useState(0);
+    const loaded = useRef(0);
 
     useEffect(() => {
-        const late = performance.now() > AT_MOST;
-        if (late || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            // the stylesheet has already faded it out on its own; do not flash it back
+        const root = document.documentElement;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // arriving from another page of the site (client navigation): no opening, just the hero
+        const visited = sessionStorage.getItem("moreva-intro") === "1" && performance.now() > AT_MOST;
+        if (reduced || visited) {
+            root.classList.add("is-ready");
             setState("gone");
             return;
         }
-        const root = document.documentElement;
+        try { sessionStorage.setItem("moreva-intro", "1"); } catch { }
         root.classList.add("is-intro");
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
         window.scrollTo(0, 0);
 
-        let leaving = false;
-        const leave = () => {
-            if (leaving) return;
-            leaving = true;
-            setTimeout(() => {
-                root.classList.remove("is-intro");
-                root.classList.add("is-ready");
-                setState("out");
-                setTimeout(() => setState("gone"), 760);
-            }, Math.max(0, AT_LEAST - performance.now()));
+        const onProgress = (e) => { loaded.current = Math.max(loaded.current, e.detail); };
+        window.addEventListener("film-progress", onProgress);
+
+        const start = performance.now();
+        let shown = 0;
+        let raf = 0;
+        const timers = [];
+
+        const finish = () => {
+            root.classList.remove("is-intro");
+            root.classList.add("is-ready");
+            setState("out");
+            timers.push(setTimeout(() => setState("gone"), 1000));
         };
 
-        const onProgress = (e) => {
-            setLoaded(e.detail);
-            if (e.detail >= ENOUGH) leave();
+        const frame = (now) => {
+            const t = now - start;
+            // the pace the counter may not beat, eased so it slows a little near the end
+            const k = Math.min(1, t / MIN_TIME);
+            const paced = 100 * (1 - Math.pow(1 - k, 2.2));
+            // and the share actually loaded (or everything, once we have waited long enough)
+            const real = t > AT_MOST ? 100 : Math.min(100, (loaded.current / ENOUGH) * 100);
+            const target = Math.min(paced, real);
+            shown += (target - shown) * 0.18;
+            if (target >= 100 && shown > 99.5) shown = 100;
+            setCount(Math.floor(shown));
+            if (shown >= 100) {
+                timers.push(setTimeout(finish, 200));
+                return;
+            }
+            raf = requestAnimationFrame(frame);
         };
-        window.addEventListener("film-progress", onProgress);
-        const cap = setTimeout(leave, Math.max(0, AT_MOST - performance.now()));
+        raf = requestAnimationFrame(frame);
 
         return () => {
+            cancelAnimationFrame(raf);
             window.removeEventListener("film-progress", onProgress);
-            clearTimeout(cap);
+            timers.forEach(clearTimeout);
             root.classList.remove("is-intro");
         };
     }, []);
@@ -55,10 +75,16 @@ export default function Intro() {
     return (
         <div className={`intro${state === "out" ? " is-out" : ""}`} aria-hidden="true">
             <div className="intro-mark">
-                <img src="/images/logo.png" alt="" width="544" height="120" />
-                <span className="intro-line">
-                    <span style={{ transform: `scaleX(${Math.min(1, loaded / ENOUGH).toFixed(3)})` }} />
-                </span>
+                <div className="intro-logo">
+                    <img src="/images/logo.png" alt="" width="544" height="120" />
+                </div>
+                <p className="intro-note">From our farm to your day</p>
+                <div className="intro-meta">
+                    <span className="intro-line">
+                        <span style={{ transform: `scaleX(${(count / 100).toFixed(3)})` }} />
+                    </span>
+                    <span className="intro-count">{String(count).padStart(2, "0")}%</span>
+                </div>
             </div>
         </div>
     );
